@@ -8,7 +8,7 @@ const TEXTS = {
     m3: '3 mėn.', y1: '1 metai', all: 'Visi', measure: 'Matas', period: 'Laikotarpis', people: 'Žmonės',
     fromStart: 'Pokytis nuo pradžios', history: 'Įrašai', noData: 'Šiam pasirinkimui duomenų nėra.',
     chartHelp: 'Grafikas. Rodyklėmis kairėn ir dešinėn pereikite per datas.',
-    date: 'Data', openCalendar: 'Atidaryti kalendorių', person: 'Žmogus', save: 'Išsaugoti', cancel: 'Atšaukti', edit: 'Keisti', del: 'Ištrinti', actions: 'Veiksmai',
+    date: 'Data', openCalendar: 'Atidaryti kalendorių', year: 'Metai', month: 'Mėnuo', day: 'Diena', person: 'Žmogus', save: 'Išsaugoti', cancel: 'Atšaukti', edit: 'Keisti', del: 'Ištrinti', actions: 'Veiksmai',
     addTitle: 'Naujas matavimas', editTitle: 'Keisti matavimą', addHint: 'Užpildykite bent vieną lauką.', last: 'paskutinis',
     viewerOnly: 'Jūs galite tik žiūrėti duomenis.', saved: 'Išsaugota', deleted: 'Ištrinta',
     confirmDelete: 'Ištrinti šį įrašą? Atkurti nebus galima.', confirmDeletePhoto: 'Ištrinti šią nuotrauką?',
@@ -33,7 +33,7 @@ const TEXTS = {
     e_not_configured: 'Programėlė dar nesukonfigūruota. Žr. README.', e_forbidden: 'Tam neturite teisių.', e_busy: 'Šiuo metu saugo kitas žmogus. Bandykite dar kartą.',
     e_network: 'Nepavyko susisiekti su serveriu. Patikrinkite interneto ryšį.', e_server: 'Įvyko klaida serveryje. Bandykite dar kartą.', e_bad_request: 'Patikrinkite įvestus duomenis.',
     e_bad_weight: 'Svoris turi būti nuo 1 iki 400 kg.', e_bad_height: 'Ūgis turi būti nuo 30 iki 250 cm.', e_bad_waist: 'Pilvo apimtis turi būti nuo 20 iki 250 cm.',
-    e_bad_date: 'Patikrinkite datą: formatas yyyy-mm-dd, ne ateityje.', e_empty: 'Užpildykite bent vieną lauką.', e_not_found: 'Įrašas nerastas. Atnaujinkite puslapį.',
+    e_bad_date: 'Tokios datos nėra arba ji ateityje.', e_empty: 'Užpildykite bent vieną lauką.', e_not_found: 'Įrašas nerastas. Atnaujinkite puslapį.',
     e_duplicate: 'Toks įrašas jau yra.', e_own_access: 'Savo administratoriaus teisių atimti negalima.', e_bad_photo: 'Šios nuotraukos nepavyko nuskaityti. Bandykite JPG arba PNG.'
   },
   en: {
@@ -44,7 +44,7 @@ const TEXTS = {
     m3: '3 months', y1: '1 year', all: 'All', measure: 'Measure', period: 'Period', people: 'People',
     fromStart: 'Change since start', history: 'Entries', noData: 'No data for this selection.',
     chartHelp: 'Graph. Use the left and right arrow keys to move through the dates.',
-    date: 'Date', openCalendar: 'Open calendar', person: 'Person', save: 'Save', cancel: 'Cancel', edit: 'Edit', del: 'Delete', actions: 'Actions',
+    date: 'Date', openCalendar: 'Open calendar', year: 'Year', month: 'Month', day: 'Day', person: 'Person', save: 'Save', cancel: 'Cancel', edit: 'Edit', del: 'Delete', actions: 'Actions',
     addTitle: 'New measurement', editTitle: 'Edit measurement', addHint: 'Fill in at least one field.', last: 'last',
     viewerOnly: 'You can view data but not add it.', saved: 'Saved', deleted: 'Deleted',
     confirmDelete: 'Delete this entry? This cannot be undone.', confirmDeletePhoto: 'Delete this photo?',
@@ -69,7 +69,7 @@ const TEXTS = {
     e_not_configured: 'The app is not configured yet. See the README.', e_forbidden: 'You are not allowed to do that.', e_busy: 'Someone else is saving right now. Try again.',
     e_network: 'Could not reach the server. Check your internet connection.', e_server: 'Something went wrong on the server. Try again.', e_bad_request: 'Check what you entered.',
     e_bad_weight: 'Weight must be between 1 and 400 kg.', e_bad_height: 'Height must be between 30 and 250 cm.', e_bad_waist: 'Waist must be between 20 and 250 cm.',
-    e_bad_date: 'Check the date: use yyyy-mm-dd, not in the future.', e_empty: 'Fill in at least one field.', e_not_found: 'Entry not found. Reload the page.',
+    e_bad_date: 'This date does not exist or is in the future.', e_empty: 'Fill in at least one field.', e_not_found: 'Entry not found. Reload the page.',
     e_duplicate: 'That entry already exists.', e_own_access: 'You cannot remove your own administrator access.', e_bad_photo: 'This photo could not be read. Try a JPG or PNG.'
   }
 };

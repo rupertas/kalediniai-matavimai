@@ -26,26 +26,70 @@ function h(tag, attrs = {}, ...children) {
   return node;
 }
 const field = (label, control) => h('label', { class: 'field' }, h('span', {}, label), control);
-/** A native date field shows dates in the browser's own format, so this is a yyyy-mm-dd text field with the native calendar behind a button. */
+/**
+ * A date field that always reads yyyy-mm-dd (a native one uses the browser's own format).
+ * Year, month and day are separate digit-only boxes; the native calendar is behind a button.
+ */
 function dateField(value) {
   const picker = h('input', { type: 'date', max: today(), value, tabindex: -1, 'aria-hidden': 'true' });
-  const input = h('input', { type: 'text', inputmode: 'numeric', required: true, autocomplete: 'off', placeholder: 'yyyy-mm-dd', maxlength: 10, value });
-  const check = () => {
-    const [, y, m, d] = input.value.trim().match(/^(\d{4})[-./ ]?(\d{1,2})[-./ ]?(\d{1,2})$/) ?? [];
-    const iso = y ? `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}` : '';
+  const parts = [['year', 'yyyy', 4], ['month', 'mm', 2], ['day', 'dd', 2]].map(([name, placeholder, size]) =>
+    h('input', { type: 'text', inputmode: 'numeric', autocomplete: 'off', required: true, class: name, 'aria-label': t(name), placeholder, maxlength: size }));
+  const error = h('span', { class: 'date-error', role: 'alert' });
+  const box = h('span', { class: 'date' }, parts[0], '-', parts[1], '-', parts[2], picker,
+    h('button', { type: 'button', 'aria-label': t('openCalendar'), onclick: () => { try { picker.showPicker(); } catch { picker.focus(); picker.click(); } } }, '📅'));
+
+  const pad = i => { if (i && parts[i].value) parts[i].value = parts[i].value.padStart(2, '0'); };
+  const read = () => {
+    const iso = parts.map((p, i) => p.value.padStart(i ? 2 : 4, '0')).join('-');
     picker.value = iso; // becomes empty if there is no such day
-    const ok = iso && picker.value === iso && iso <= today();
-    input.setCustomValidity(ok ? '' : t('e_bad_date'));
-    return ok ? iso : null;
+    return parts.every(p => p.value) && picker.value === iso && iso >= '1900-01-01' && iso <= today() ? iso : null;
   };
-  input.addEventListener('input', check);
-  input.addEventListener('change', () => { input.value = check() ?? input.value; });
-  picker.addEventListener('change', () => { if (picker.value) { input.value = picker.value; check(); } });
-  const open = () => { try { picker.showPicker(); } catch { picker.focus(); picker.click(); } };
+  const check = showError => {
+    const ok = read() !== null;
+    parts[2].setCustomValidity(ok ? '' : t('e_bad_date'));
+    if (ok || showError) {
+      box.classList.toggle('invalid', !ok);
+      error.textContent = ok ? '' : t('e_bad_date');
+    }
+  };
+  const set = iso => { iso.split('-').forEach((v, i) => { parts[i].value = v; }); check(true); };
+  const move = i => { if (parts[i]) { parts[i].focus(); parts[i].select(); } };
+
+  parts.forEach((p, i) => {
+    p.addEventListener('focus', () => p.select());
+    p.addEventListener('click', () => p.select());
+    // Refuse anything but digits before it can replace the selected text. A separator moves on.
+    p.addEventListener('beforeinput', e => {
+      if (e.inputType !== 'insertText' || !/\D/.test(e.data ?? '')) return;
+      e.preventDefault();
+      if (/^[-./ ]$/.test(e.data) && p.value && p.selectionStart === p.selectionEnd) move(i + 1);
+    });
+    p.addEventListener('input', () => {
+      p.value = p.value.replace(/\D/g, '');
+      // A month above 1 or a day above 3 cannot get a second digit, so it is complete.
+      const full = p.value.length === p.maxLength || (i && Number(p.value) > (i === 1 ? 1 : 3));
+      if (full) pad(i);
+      check(false);
+      if (full) move(i + 1);
+    });
+    p.addEventListener('keydown', e => {
+      const atStart = p.selectionStart === 0, atEnd = p.selectionEnd === p.value.length;
+      const to = e.key === 'Backspace' && !p.value ? i - 1 : e.key === 'ArrowLeft' && atStart ? i - 1 : e.key === 'ArrowRight' && atEnd ? i + 1 : null;
+      if (to !== null && parts[to]) { e.preventDefault(); move(to); }
+    });
+    p.addEventListener('paste', e => {
+      e.preventDefault();
+      const m = e.clipboardData.getData('text').trim().match(/^(\d{4})\D?(\d{1,2})\D?(\d{1,2})$/);
+      if (m) set([m[1], m[2].padStart(2, '0'), m[3].padStart(2, '0')].join('-'));
+    });
+    p.addEventListener('blur', () => pad(i));
+  });
+  box.addEventListener('focusout', e => { if (!box.contains(e.relatedTarget)) check(true); });
+  picker.addEventListener('change', () => { if (picker.value) set(picker.value); });
+  set(value);
   return {
-    node: field(t('date'), h('span', { class: 'date' }, input, picker,
-      h('button', { type: 'button', 'aria-label': t('openCalendar'), onclick: open }, '📅'))),
-    get value() { return check(); }
+    node: h('div', { class: 'field', role: 'group', 'aria-label': t('date') }, h('span', {}, t('date')), h('div', {}, box, error)),
+    get value() { return read(); }
   };
 }
 const card = (title, ...children) => h('section', { class: 'card' }, title && h('h2', {}, title), ...children);

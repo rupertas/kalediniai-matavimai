@@ -29,14 +29,19 @@ button.danger { color: var(--danger); }
 input:not([type]), input[type=text], input[type=date], input[type=file], select {
   width: 100%; min-height: 44px; padding: 8px 10px; border: 1px solid var(--axis); border-radius: 10px; background: var(--surface);
 }
-.date { position: relative; display: block; }
-.date input[type=text] { padding-right: 48px; font-variant-numeric: tabular-nums; }
-.date input[type=date] { position: absolute; right: 0; bottom: 0; width: 44px; min-height: 0; height: 44px; opacity: 0; pointer-events: none; }
-.date button { position: absolute; right: 2px; top: 2px; bottom: 2px; width: 42px; min-height: 0; padding: 0; border: 0; background: none; }
+.date { position: relative; display: flex; align-items: center; min-height: 44px; padding: 0 46px 0 8px; border: 1px solid var(--axis); border-radius: 10px; background: var(--surface); font-variant-numeric: tabular-nums; }
+.date:focus-within { border-color: var(--accent); }
+.date.invalid { border-color: var(--danger); }
+.date-error { color: var(--danger); font-size: .85rem; }
+.date input[type=text] { width: 2.1em; min-height: 32px; padding: 0; border: 0; border-radius: 4px; background: none; text-align: center; }
+.date input.year { width: 3.1em; }
+.date input[type=text]:focus { outline: none; background: var(--wash); }
+.date input[type=date] { position: absolute; right: 0; bottom: 0; width: 44px; min-height: 0; height: 42px; opacity: 0; pointer-events: none; }
+.date button { position: absolute; right: 1px; top: 1px; bottom: 1px; width: 42px; min-height: 0; padding: 0; border: 0; background: none; }
 input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--accent); flex: none; margin: 0; }
 input[type=range] { width: 100%; accent-color: var(--accent); min-height: 32px; }
-label.field { display: grid; gap: 4px; font-size: .9rem; color: var(--ink-2); min-width: 0; }
-label.field > :last-child { color: var(--ink); font-size: 1rem; }
+.field { display: grid; align-content: start; gap: 4px; font-size: .9rem; color: var(--ink-2); min-width: 0; }
+.field > :last-child { color: var(--ink); font-size: 1rem; }
 label.check { display: flex; gap: 10px; align-items: center; min-height: 40px; }
 
 main { max-width: 900px; margin: 0 auto; padding: 16px 16px calc(90px + env(safe-area-inset-bottom)); display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
