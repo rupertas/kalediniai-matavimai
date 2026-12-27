@@ -2,8 +2,8 @@
 const TEXTS = {
   lt: {
     tabCharts: 'Grafikai', tabAdd: 'Įvesti', tabPhotos: 'Nuotraukos', tabTeam: 'Komanda', tabSettings: 'Nustatymai',
-    tagline: 'Ūgis, svoris ir pilvo apimtis – vienoje vietoje.', signInHint: 'Prisijungti gali tik pakviesti žmonės.',
-    noGoogle: 'Neturite Google paskyros?', codeEmail: 'El. paštas', sendCode: 'Siųsti kodą', codeAdmins: 'Administratoriai jungiasi tik su Google.',
+    signInHint: 'Prisijungti gali tik pakviesti žmonės.',
+    or: 'arba', getCode: 'Gauti kodą el. paštu', eveIn: 'Iki Kūčių liko {n} d.', eveTomorrow: 'Kūčios jau rytoj!', eveToday: 'Šiandien Kūčios!', codeEmail: 'El. paštas', sendCode: 'Siųsti kodą', codeAdmins: 'Administratoriai jungiasi tik su Google.',
     codeSent: 'Jei {email} suteikta prieiga, netrukus gausite laišką su kodu. Patikrinkite ir šlamšto aplanką. Kodas galioja 10 min.', codeTitle: '6 skaitmenų kodas', signIn: 'Prisijungti', otherEmail: 'Siųsti iš naujo arba keisti el. paštą',
     e_bad_email: 'Patikrinkite el. pašto adresą.', e_bad_code: 'Kodas neteisingas arba nebegalioja. Po 5 klaidų reikia naujo kodo.', e_code_wait: 'Kodas ką tik išsiųstas. Naujo galite prašyti po minutės.',
     e_code_limit: 'Per daug kodų šiuo adresu. Bandykite rytoj.', e_mail_limit: 'Šiandien daugiau laiškų išsiųsti negalima. Bandykite rytoj.',
@@ -43,8 +43,8 @@ const TEXTS = {
   },
   en: {
     tabCharts: 'Graphs', tabAdd: 'Add', tabPhotos: 'Photos', tabTeam: 'Team', tabSettings: 'Settings',
-    tagline: 'Height, weight and waist in one place.', signInHint: 'Only invited people can sign in.',
-    noGoogle: 'No Google account?', codeEmail: 'Email', sendCode: 'Send code', codeAdmins: 'Administrators can only sign in with Google.',
+    signInHint: 'Only invited people can sign in.',
+    or: 'or', getCode: 'Get a code by email', eveIn: '{n} days until Christmas Eve', eveTomorrow: 'Christmas Eve is tomorrow!', eveToday: 'It is Christmas Eve!', codeEmail: 'Email', sendCode: 'Send code', codeAdmins: 'Administrators can only sign in with Google.',
     codeSent: 'If {email} has been given access, an email with a code will arrive shortly. Check the spam folder too. The code works for 10 minutes.', codeTitle: '6-digit code', signIn: 'Sign in', otherEmail: 'Send again or change email',
     e_bad_email: 'Check the email address.', e_bad_code: 'The code is wrong or has expired. After 5 mistakes you need a new one.', e_code_wait: 'A code was just sent. You can ask for a new one in a minute.',
     e_code_limit: 'Too many codes for this address. Try again tomorrow.', e_mail_limit: 'No more emails can be sent today. Try again tomorrow.',

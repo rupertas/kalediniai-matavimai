@@ -8,7 +8,7 @@ const state = {
   session: localStorage.getItem('session'), data: null, tab: 'charts', error: null,
   field: localStorage.getItem('field') || 'weight', period: 'all', fromStart: false, selected: null,
   editing: null, photoPerson: null, badgePerson: null,
-  codeEmail: '', codeSent: false // sign-in with an emailed code
+  codeEmail: '', codeOpen: false, codeSent: false // sign-in with an emailed code
 };
 
 // ---------- Small helpers ----------
@@ -78,7 +78,7 @@ async function api(action, params = {}) {
 }
 function signOut(error = null) {
   localStorage.removeItem('session');
-  Object.assign(state, { session: null, data: null, error, selected: null, editing: null, photoPerson: null, badgePerson: null, tab: 'charts', codeSent: false });
+  Object.assign(state, { session: null, data: null, error, selected: null, editing: null, photoPerson: null, badgePerson: null, tab: 'charts', codeOpen: false, codeSent: false });
   images.clear();
   window.google?.accounts.id.disableAutoSelect();
   render();
@@ -135,7 +135,7 @@ async function enter(idToken) {
 }
 function signedIn({ session, overview }) {
   localStorage.setItem('session', session);
-  Object.assign(state, { session, data: overview, error: null, codeSent: false });
+  Object.assign(state, { session, data: overview, error: null, codeOpen: false, codeSent: false });
 }
 /** For people without a Google account: ask for an email address, then for the code sent to it. */
 function codeForm(error) {
@@ -149,6 +149,7 @@ function codeForm(error) {
   };
   const again = (problem = null) => { state.error = problem; render(); document.querySelector('.code input')?.focus(); };
   let form;
+  if (!state.codeOpen) return h('button', { type: 'button', onclick: () => { state.codeOpen = true; again(); } }, t('getCode'));
   if (!state.codeSent) {
     const email = h('input', { type: 'email', autocomplete: 'email', required: true, maxlength: 120, value: state.codeEmail });
     form = h('form', { class: 'code', onsubmit: run(async () => {
@@ -161,7 +162,7 @@ function codeForm(error) {
       state.codeSent = true;
       again(problem);
     }) }, field(t('codeEmail'), email), h('button', {}, t('sendCode')));
-    return h('details', { open: Boolean(state.codeEmail) }, h('summary', {}, t('noGoogle')), form, h('p', { class: 'hint' }, t('codeAdmins')));
+    return h('div', {}, form, h('p', { class: 'hint' }, t('codeAdmins')));
   }
   const code = h('input', { type: 'text', inputmode: 'numeric', autocomplete: 'one-time-code', required: true, maxlength: 7, pattern: '\\s*\\d{3}\\s?\\d{3}\\s*', title: t('codeTitle') });
   form = h('form', { class: 'code', onsubmit: run(async () => {
@@ -180,21 +181,35 @@ function loadGoogle() {
   return gsi;
 }
 function loginView() {
-  const holder = h('div', {});
+  const holder = h('div', { class: 'google' });
   const error = h('p', { class: 'error', role: 'alert' }, state.error ? t(TEXTS.lt['e_' + state.error] ? 'e_' + state.error : 'e_server') : '');
   if (CONFIG.DEV_USERS) {
     holder.append(h('div', { class: 'row' }, CONFIG.DEV_USERS.map(u => h('button', { onclick: () => enter(u.token) }, u.name))));
   } else if (!CONFIG.API_URL || !CONFIG.CLIENT_ID) {
     error.textContent = t('e_not_configured');
-  } else {
+  } else if (!state.codeSent) {
     loadGoogle().then(() => {
+      if (!holder.isConnected) return;
       google.accounts.id.initialize({ client_id: CONFIG.CLIENT_ID, callback: r => enter(r.credential) });
-      google.accounts.id.renderButton(holder, { theme: 'outline', size: 'large', shape: 'pill', locale: lang });
+      google.accounts.id.renderButton(holder, { theme: 'outline', size: 'large', shape: 'pill', locale: lang, width: Math.min(400, holder.clientWidth) });
     }).catch(() => { error.textContent = t('e_network'); });
   }
-  return h('div', { class: 'login' }, h('img', { src: 'icon-192.png', alt: '' }), h('h1', {}, 'Kalėdiniai matavimai'),
-    h('p', {}, t('tagline')), h('p', { class: 'hint' }, t('signInHint')), holder, codeForm(error), error, languagePicker(),
-    h('a', { class: 'hint', href: 'privacy.html' }, t('privacy')));
+  return loginPage(h('h1', {}, 'Kalėdiniai matavimai'), h('p', { class: 'countdown' }, countdown()),
+    !state.codeSent && [holder, h('div', { class: 'or' }, t('or'))], codeForm(error), error,
+    !state.codeOpen && h('p', { class: 'hint' }, t('signInHint')),
+    h('div', { class: 'foot' }, languagePicker(), h('a', { class: 'hint', href: 'privacy.html' }, t('privacy'))));
+}
+let scene = null;
+/** The panel in front of the Christmas scene. The same scene is reused, so it does not restart on every change. */
+function loginPage(...children) {
+  try { scene ??= createLoginScene(); requestAnimationFrame(() => scene?.start()); } catch (err) { console.warn(err); } // signing in works without it
+  return h('div', { class: 'login' }, scene?.canvas, h('main', { class: 'panel' }, ...children));
+}
+function countdown() {
+  const now = new Date(), day = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  const eve = year => Date.UTC(year, 11, 24);
+  const days = ((day > eve(now.getFullYear()) ? eve(now.getFullYear() + 1) : eve(now.getFullYear())) - day) / 86400000;
+  return days === 0 ? t('eveToday') : days === 1 ? t('eveTomorrow') : t('eveIn', { n: days });
 }
 function languagePicker() {
   return segment(t('language'), [['lt', 'Lietuvių'], ['en', 'English']], lang, v => {
@@ -568,9 +583,14 @@ function render(loading = false) {
   const app = document.getElementById('app');
   document.documentElement.lang = lang;
   redrawCharts = [];
-  if (loading) return app.replaceChildren(h('div', { class: 'login' }, h('p', { role: 'status' }, t('loading'))));
+  if (loading) {
+    const status = h('p', { role: 'status' }, t('loading'));
+    return app.replaceChildren(scene ? loginPage(h('h1', {}, 'Kalėdiniai matavimai'), status) : h('div', { class: 'center' }, status));
+  }
   if (!state.session) return app.replaceChildren(loginView());
-  if (!state.data) return app.replaceChildren(h('div', { class: 'login' }, h('p', { class: 'error', role: 'alert' }, t('e_' + state.error)), h('button', { onclick: start }, t('retry'))));
+  scene?.stop();
+  scene = null;
+  if (!state.data) return app.replaceChildren(h('div', { class: 'center' }, h('p', { class: 'error', role: 'alert' }, t('e_' + state.error)), h('button', { onclick: start }, t('retry'))));
   app.replaceChildren(
     h('main', {}, h('h1', {}, t(VIEWS[state.tab][1])), VIEWS[state.tab][2]().filter(Boolean)),
     h('nav', {}, Object.entries(VIEWS).map(([id, [icon, label]]) =>

@@ -97,15 +97,42 @@ dialog img { display: block; max-width: 100%; max-height: 70vh; margin: 0 auto 1
 .badge.locked { color: var(--ink-2); border-style: dashed; }
 .badge.locked span { filter: grayscale(1); opacity: .4; }
 
-.login { min-height: 100vh; display: grid; place-content: center; justify-items: center; gap: 16px; padding: 24px; text-align: center; }
-.login img { width: 88px; border-radius: 22px; }
+.center { min-height: 100vh; display: grid; place-content: center; justify-items: center; gap: 16px; padding: 24px; text-align: center; }
+
+/* The sign-in page is a night scene, so it is dark in light mode too. */
+.login {
+  --ink: #eef3fb; --ink-2: #a9bad6; --surface: transparent; --wash: rgba(255,255,255,.16); --border: rgba(255,255,255,.22); --axis: rgba(255,255,255,.34);
+  --accent: #e9c877; --accent-ink: #1b1405; --danger: #ffa3a3; color-scheme: dark; color: var(--ink);
+  position: relative; min-height: 100vh; min-height: 100svh; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(340px, 1fr); align-items: center;
+  background: radial-gradient(90% 80% at 32% 55%, #17335f 0, #0b1a36 45%, #050b18 100%);
+}
+.login canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; cursor: grab; }
+.login .panel {
+  position: relative; grid-column: 2; justify-self: center; width: min(380px, calc(100% - 32px)); max-width: none; margin: 16px 0; padding: 34px 32px 22px; gap: 16px;
+  border-radius: 24px; background: rgba(11,23,47,.8); border: 1px solid rgba(255,255,255,.14); box-shadow: 0 30px 80px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.12);
+  -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+}
+.login h1 { font-size: 1.75rem; line-height: 1.2; font-weight: 600; letter-spacing: -.015em; }
+.login .countdown { margin: -8px 0 8px; color: var(--accent); font-size: .95rem; }
+.login .panel > .hint { text-align: center; }
+.login .google { display: grid; justify-content: center; justify-items: center; min-height: 44px; }
 /* Without this, browsers put a white box behind the Google button in dark mode. */
 .login iframe { color-scheme: light; }
-.login details, .login .code { width: min(300px, 100%); }
-.login summary { cursor: pointer; color: var(--accent); min-height: 32px; }
-.code { display: grid; gap: 10px; }
-.code .field { text-align: left; }
-.login details .hint { margin-top: 10px; }
+.login .or { display: flex; align-items: center; gap: 12px; color: var(--ink-2); font-size: .85rem; }
+.login .or::before, .login .or::after { content: ''; flex: 1; height: 1px; background: rgba(255,255,255,.16); }
+.login .panel > button, .login .code button { width: 100%; min-height: 44px; border-radius: 99px; font-weight: 500; }
+.login .panel > button:hover, .login .code button:not(.primary):hover { background: rgba(255,255,255,.08); }
+.login .foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,.12); }
+.login .code { display: grid; gap: 10px; }
+.login .code + .hint { margin-top: 10px; text-align: center; }
+@media (max-width: 759px) {
+  .login { grid-template-columns: minmax(0, 1fr); align-items: end; }
+  /* Blurring a moving picture is slow on phones. */
+  .login .panel { grid-column: 1; margin: 56.5vh 0 calc(14px + env(safe-area-inset-bottom)); margin-top: 56.5svh; padding: 20px 20px 12px; gap: 11px; background: rgba(11,23,47,.92); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .login h1 { font-size: 1.4rem; }
+  .login .countdown { margin: -6px 0 2px; }
+  .login .foot { padding-top: 10px; }
+}
 .error { color: var(--danger); }
 .error:empty { display: none; }
 #toast { position: fixed; z-index: 20; left: 50%; bottom: calc(76px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: max-content; max-width: 90vw; padding: 10px 16px; border-radius: 12px; background: var(--ink); color: var(--page); opacity: 0; transition: opacity .2s; pointer-events: none; }
