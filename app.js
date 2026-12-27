@@ -26,6 +26,28 @@ function h(tag, attrs = {}, ...children) {
   return node;
 }
 const field = (label, control) => h('label', { class: 'field' }, h('span', {}, label), control);
+/** A native date field shows dates in the browser's own format, so this is a yyyy-mm-dd text field with the native calendar behind a button. */
+function dateField(value) {
+  const picker = h('input', { type: 'date', max: today(), value, tabindex: -1, 'aria-hidden': 'true' });
+  const input = h('input', { type: 'text', inputmode: 'numeric', required: true, autocomplete: 'off', placeholder: 'yyyy-mm-dd', maxlength: 10, value });
+  const check = () => {
+    const [, y, m, d] = input.value.trim().match(/^(\d{4})[-./ ]?(\d{1,2})[-./ ]?(\d{1,2})$/) ?? [];
+    const iso = y ? `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}` : '';
+    picker.value = iso; // becomes empty if there is no such day
+    const ok = iso && picker.value === iso && iso <= today();
+    input.setCustomValidity(ok ? '' : t('e_bad_date'));
+    return ok ? iso : null;
+  };
+  input.addEventListener('input', check);
+  input.addEventListener('change', () => { input.value = check() ?? input.value; });
+  picker.addEventListener('change', () => { if (picker.value) { input.value = picker.value; check(); } });
+  const open = () => { try { picker.showPicker(); } catch { picker.focus(); picker.click(); } };
+  return {
+    node: field(t('date'), h('span', { class: 'date' }, input, picker,
+      h('button', { type: 'button', 'aria-label': t('openCalendar'), onclick: open }, '📅'))),
+    get value() { return check(); }
+  };
+}
 const card = (title, ...children) => h('section', { class: 'card' }, title && h('h2', {}, title), ...children);
 const person = id => state.data.people.find(p => p.id === id);
 const color = p => (p.slot < 8 ? `var(--s${p.slot})` : 'var(--s-other)');
@@ -228,7 +250,7 @@ function addView() {
   const people = editable(), editing = state.editing;
   if (!people.length) return [card(t('addTitle'), h('p', {}, t('viewerOnly')))];
   let who = editing?.person ?? people.find(p => p.id === state.data.me.id)?.id ?? people[0].id;
-  const date = h('input', { type: 'date', required: true, max: today(), value: editing?.date ?? today() });
+  const date = dateField(editing?.date ?? today());
   const inputs = Object.fromEntries(FIELDS.map(f => [f, h('input', { type: 'text', inputmode: 'decimal', autocomplete: 'off', value: editing?.[f] != null ? String(editing[f]).replace('.', lang === 'lt' ? ',' : '.') : '' })]));
   const hints = () => FIELDS.forEach(f => {
     const last = entriesOf(who).findLast(m => m[f] !== null);
@@ -256,7 +278,7 @@ function addView() {
     h('h2', {}, editing ? t('editTitle') : t('addTitle')),
     h('div', { class: 'fields' },
       editing ? h('p', {}, person(who).name) : people.length > 1 && field(t('person'), personSelect(people, who, v => { who = v; hints(); })),
-      field(t('date'), date)),
+      date.node),
     h('div', { class: 'fields' }, FIELDS.map(f => field(`${t(f)}, ${t(f + 'Unit')}`, inputs[f]))),
     h('p', { class: 'hint' }, t('addHint')),
     h('div', { class: 'row' }, h('button', { class: 'primary' }, t('save')),
@@ -287,7 +309,7 @@ async function shrink(file) {
 }
 function photoForm(who) {
   const file = h('input', { type: 'file', accept: 'image/*', required: true });
-  const date = h('input', { type: 'date', required: true, max: today(), value: today() });
+  const date = dateField(today());
   const caption = h('input', { type: 'text', maxlength: 120 });
   return h('form', { class: 'card', onsubmit: async e => {
     e.preventDefault();
@@ -298,7 +320,7 @@ function photoForm(who) {
       if (await change(button, 'addPhoto', { person: who, date: date.value, caption: caption.value, image, thumb })) render();
     } catch (err) { button.disabled = false; report(err); }
   } }, h('h2', {}, t('addPhoto')),
-    h('div', { class: 'fields' }, field(t('chooseFile'), file), field(t('date'), date), field(t('caption'), caption)),
+    h('div', { class: 'fields' }, field(t('chooseFile'), file), date.node, field(t('caption'), caption)),
     h('div', { class: 'row' }, h('button', { class: 'primary' }, t('save'))));
 }
 function photosView() {
