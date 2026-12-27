@@ -7,7 +7,8 @@ const today = () => new Date().toLocaleDateString('sv'); // yyyy-mm-dd in local 
 const state = {
   session: localStorage.getItem('session'), data: null, tab: 'charts', error: null,
   field: localStorage.getItem('field') || 'weight', period: 'all', fromStart: false, selected: null,
-  editing: null, photoPerson: null, badgePerson: null
+  editing: null, photoPerson: null, badgePerson: null,
+  codeEmail: '', codeSent: false // sign-in with an emailed code
 };
 
 // ---------- Small helpers ----------
@@ -77,7 +78,7 @@ async function api(action, params = {}) {
 }
 function signOut(error = null) {
   localStorage.removeItem('session');
-  Object.assign(state, { session: null, data: null, error, selected: null, editing: null, photoPerson: null, badgePerson: null, tab: 'charts' });
+  Object.assign(state, { session: null, data: null, error, selected: null, editing: null, photoPerson: null, badgePerson: null, tab: 'charts', codeSent: false });
   images.clear();
   window.google?.accounts.id.disableAutoSelect();
   render();
@@ -129,13 +130,46 @@ async function loadImages(ids, full = false) {
 async function enter(idToken) {
   state.error = null;
   render(true);
-  try {
-    const { session, overview } = await api('login', { idToken });
-    state.session = session;
-    localStorage.setItem('session', session);
-    state.data = overview;
-  } catch (err) { state.error = err.message; }
+  try { signedIn(await api('login', { idToken })); } catch (err) { state.error = err.message; }
   render();
+}
+function signedIn({ session, overview }) {
+  localStorage.setItem('session', session);
+  Object.assign(state, { session, data: overview, error: null, codeSent: false });
+}
+/** For people without a Google account: ask for an email address, then for the code sent to it. */
+function codeForm(error) {
+  const showError = err => { error.textContent = t(TEXTS.lt['e_' + err.message] ? 'e_' + err.message : 'e_server'); };
+  const run = work => async e => {
+    e.preventDefault();
+    const buttons = [...form.querySelectorAll('button')];
+    buttons.forEach(b => { b.disabled = true; });
+    error.textContent = '';
+    try { await work(); } catch (err) { showError(err); } finally { buttons.forEach(b => { b.disabled = false; }); }
+  };
+  const again = (problem = null) => { state.error = problem; render(); document.querySelector('.code input')?.focus(); };
+  let form;
+  if (!state.codeSent) {
+    const email = h('input', { type: 'email', autocomplete: 'email', required: true, maxlength: 120, value: state.codeEmail });
+    form = h('form', { class: 'code', onsubmit: run(async () => {
+      state.codeEmail = email.value.trim();
+      let problem = null;
+      try { await api('requestCode', { email: state.codeEmail, lang }); } catch (err) {
+        if (err.message !== 'code_wait') throw err;
+        problem = err.message; // the code sent a moment ago still works
+      }
+      state.codeSent = true;
+      again(problem);
+    }) }, field(t('codeEmail'), email), h('button', {}, t('sendCode')));
+    return h('details', { open: Boolean(state.codeEmail) }, h('summary', {}, t('noGoogle')), form, h('p', { class: 'hint' }, t('codeAdmins')));
+  }
+  const code = h('input', { type: 'text', inputmode: 'numeric', autocomplete: 'one-time-code', required: true, maxlength: 7, pattern: '\\s*\\d{3}\\s?\\d{3}\\s*', title: t('codeTitle') });
+  form = h('form', { class: 'code', onsubmit: run(async () => {
+    signedIn(await api('verifyCode', { email: state.codeEmail, code: code.value }));
+    render();
+  }) }, h('p', {}, t('codeSent', { email: state.codeEmail })), field(t('codeTitle'), code), h('button', { class: 'primary' }, t('signIn')),
+    h('button', { type: 'button', onclick: () => { state.codeSent = false; again(); } }, t('otherEmail')));
+  return form;
 }
 let gsi;
 function loadGoogle() {
@@ -159,7 +193,7 @@ function loginView() {
     }).catch(() => { error.textContent = t('e_network'); });
   }
   return h('div', { class: 'login' }, h('img', { src: 'icon-192.png', alt: '' }), h('h1', {}, 'Kalėdiniai matavimai'),
-    h('p', {}, t('tagline')), h('p', { class: 'hint' }, t('signInHint')), error, holder, languagePicker(),
+    h('p', {}, t('tagline')), h('p', { class: 'hint' }, t('signInHint')), holder, codeForm(error), error, languagePicker(),
     h('a', { class: 'hint', href: 'privacy.html' }, t('privacy')));
 }
 function languagePicker() {
