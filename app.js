@@ -26,72 +26,6 @@ function h(tag, attrs = {}, ...children) {
   return node;
 }
 const field = (label, control) => h('label', { class: 'field' }, h('span', {}, label), control);
-/**
- * A date field that always reads yyyy-mm-dd (a native one uses the browser's own format).
- * Year, month and day are separate digit-only boxes; the native calendar is behind a button.
- */
-function dateField(value) {
-  const picker = h('input', { type: 'date', max: today(), value, tabindex: -1, 'aria-hidden': 'true' });
-  const parts = [['year', 'yyyy', 4], ['month', 'mm', 2], ['day', 'dd', 2]].map(([name, placeholder, size]) =>
-    h('input', { type: 'text', inputmode: 'numeric', autocomplete: 'off', required: true, class: name, 'aria-label': t(name), placeholder, maxlength: size }));
-  const error = h('span', { class: 'date-error', role: 'alert' });
-  const box = h('span', { class: 'date' }, parts[0], '-', parts[1], '-', parts[2], picker,
-    h('button', { type: 'button', 'aria-label': t('openCalendar'), onclick: () => { try { picker.showPicker(); } catch { picker.focus(); picker.click(); } } }, '📅'));
-
-  const pad = i => { if (i && parts[i].value) parts[i].value = parts[i].value.padStart(2, '0'); };
-  const read = () => {
-    const iso = parts.map((p, i) => p.value.padStart(i ? 2 : 4, '0')).join('-');
-    picker.value = iso; // becomes empty if there is no such day
-    return parts.every(p => p.value) && picker.value === iso && iso >= '1900-01-01' && iso <= today() ? iso : null;
-  };
-  const check = showError => {
-    const ok = read() !== null;
-    parts[2].setCustomValidity(ok ? '' : t('e_bad_date'));
-    if (ok || showError) {
-      box.classList.toggle('invalid', !ok);
-      error.textContent = ok ? '' : t('e_bad_date');
-    }
-  };
-  const set = iso => { iso.split('-').forEach((v, i) => { parts[i].value = v; }); check(true); };
-  const move = i => { if (parts[i]) { parts[i].focus(); parts[i].select(); } };
-
-  parts.forEach((p, i) => {
-    p.addEventListener('focus', () => p.select());
-    p.addEventListener('click', () => p.select());
-    // Refuse anything but digits before it can replace the selected text. A separator moves on.
-    p.addEventListener('beforeinput', e => {
-      if (e.inputType !== 'insertText' || !/\D/.test(e.data ?? '')) return;
-      e.preventDefault();
-      if (/^[-./ ]$/.test(e.data) && p.value && p.selectionStart === p.selectionEnd) move(i + 1);
-    });
-    p.addEventListener('input', () => {
-      p.value = p.value.replace(/\D/g, '');
-      // A month above 1 or a day above 3 cannot get a second digit, so it is complete.
-      const full = p.value.length === p.maxLength || (i && Number(p.value) > (i === 1 ? 1 : 3));
-      if (full) pad(i);
-      check(false);
-      if (full) move(i + 1);
-    });
-    p.addEventListener('keydown', e => {
-      const atStart = p.selectionStart === 0, atEnd = p.selectionEnd === p.value.length;
-      const to = e.key === 'Backspace' && !p.value ? i - 1 : e.key === 'ArrowLeft' && atStart ? i - 1 : e.key === 'ArrowRight' && atEnd ? i + 1 : null;
-      if (to !== null && parts[to]) { e.preventDefault(); move(to); }
-    });
-    p.addEventListener('paste', e => {
-      e.preventDefault();
-      const m = e.clipboardData.getData('text').trim().match(/^(\d{4})\D?(\d{1,2})\D?(\d{1,2})$/);
-      if (m) set([m[1], m[2].padStart(2, '0'), m[3].padStart(2, '0')].join('-'));
-    });
-    p.addEventListener('blur', () => pad(i));
-  });
-  box.addEventListener('focusout', e => { if (!box.contains(e.relatedTarget)) check(true); });
-  picker.addEventListener('change', () => { if (picker.value) set(picker.value); });
-  set(value);
-  return {
-    node: h('div', { class: 'field', role: 'group', 'aria-label': t('date') }, h('span', {}, t('date')), h('div', {}, box, error)),
-    get value() { return read(); }
-  };
-}
 const card = (title, ...children) => h('section', { class: 'card' }, title && h('h2', {}, title), ...children);
 const person = id => state.data.people.find(p => p.id === id);
 const color = p => (p.slot < 8 ? `var(--s${p.slot})` : 'var(--s-other)');
@@ -294,7 +228,7 @@ function addView() {
   const people = editable(), editing = state.editing;
   if (!people.length) return [card(t('addTitle'), h('p', {}, t('viewerOnly')))];
   let who = editing?.person ?? people.find(p => p.id === state.data.me.id)?.id ?? people[0].id;
-  const date = dateField(editing?.date ?? today());
+  const date = h('input', { type: 'date', required: true, max: today(), value: editing?.date ?? today() });
   const inputs = Object.fromEntries(FIELDS.map(f => [f, h('input', { type: 'text', inputmode: 'decimal', autocomplete: 'off', value: editing?.[f] != null ? String(editing[f]).replace('.', lang === 'lt' ? ',' : '.') : '' })]));
   const hints = () => FIELDS.forEach(f => {
     const last = entriesOf(who).findLast(m => m[f] !== null);
@@ -322,7 +256,7 @@ function addView() {
     h('h2', {}, editing ? t('editTitle') : t('addTitle')),
     h('div', { class: 'fields' },
       editing ? h('p', {}, person(who).name) : people.length > 1 && field(t('person'), personSelect(people, who, v => { who = v; hints(); })),
-      date.node),
+      field(t('date'), date)),
     h('div', { class: 'fields' }, FIELDS.map(f => field(`${t(f)}, ${t(f + 'Unit')}`, inputs[f]))),
     h('p', { class: 'hint' }, t('addHint')),
     h('div', { class: 'row' }, h('button', { class: 'primary' }, t('save')),
@@ -353,7 +287,7 @@ async function shrink(file) {
 }
 function photoForm(who) {
   const file = h('input', { type: 'file', accept: 'image/*', required: true });
-  const date = dateField(today());
+  const date = h('input', { type: 'date', required: true, max: today(), value: today() });
   const caption = h('input', { type: 'text', maxlength: 120 });
   return h('form', { class: 'card', onsubmit: async e => {
     e.preventDefault();
@@ -364,7 +298,7 @@ function photoForm(who) {
       if (await change(button, 'addPhoto', { person: who, date: date.value, caption: caption.value, image, thumb })) render();
     } catch (err) { button.disabled = false; report(err); }
   } }, h('h2', {}, t('addPhoto')),
-    h('div', { class: 'fields' }, field(t('chooseFile'), file), date.node, field(t('caption'), caption)),
+    h('div', { class: 'fields' }, field(t('chooseFile'), file), field(t('date'), date), field(t('caption'), caption)),
     h('div', { class: 'row' }, h('button', { class: 'primary' }, t('save'))));
 }
 function photosView() {
