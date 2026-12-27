@@ -285,46 +285,61 @@ async function shrink(file) {
     });
   } catch { throw new Error('bad_photo'); } finally { URL.revokeObjectURL(url); }
 }
+function photoGrid(photos) {
+  const thumbs = photos.map(p => h('img', { alt: '' }));
+  loadImages(photos.map(p => p.id)).then(urls => urls.forEach((u, i) => { if (u) thumbs[i].src = u; })).catch(report);
+  return h('div', { class: 'gallery' }, photos.map((p, i) =>
+    h('button', { 'aria-label': `${t('open')}: ${p.name}, ${fmtDate(p.date)} ${p.caption}`, onclick: () => openPhoto(p) },
+      thumbs[i], h('span', {}, p.shared && p.caption ? p.caption : fmtDate(p.date)))).reverse());
+}
+/** The same for everyone, whoever is chosen in the list of people. */
+function albumCard() {
+  const photos = state.data.photos.filter(p => p.shared).sort((a, b) => a.date.localeCompare(b.date));
+  return card('🎄 ' + t('album'), photos.length ? photoGrid(photos) : h('p', { class: 'hint' }, t('albumEmpty')));
+}
 function photoForm(who) {
   const file = h('input', { type: 'file', accept: 'image/*', required: true });
   const date = h('input', { type: 'date', required: true, max: today(), value: today() });
   const caption = h('input', { type: 'text', maxlength: 120 });
+  const shared = h('input', { type: 'checkbox' });
   return h('form', { class: 'card', onsubmit: async e => {
     e.preventDefault();
     const button = e.submitter;
     button.disabled = true;
     try {
       const [image, thumb] = await shrink(file.files[0]);
-      if (await change(button, 'addPhoto', { person: who, date: date.value, caption: caption.value, image, thumb })) render();
+      if (await change(button, 'addPhoto', { person: who, date: date.value, caption: caption.value, shared: shared.checked, image, thumb })) render();
     } catch (err) { button.disabled = false; report(err); }
   } }, h('h2', {}, t('addPhoto')),
     h('div', { class: 'fields' }, field(t('chooseFile'), file), field(t('date'), date), field(t('caption'), caption)),
+    h('label', { class: 'check' }, shared, t('toAlbum')),
     h('div', { class: 'row' }, h('button', { class: 'primary' }, t('save'))));
 }
 function photosView() {
-  const people = state.data.people.filter(p => p.canEdit || photosOf(p.id).length);
-  if (!people.length) return [card(t('tabPhotos'), h('p', {}, t('noPhotos')))];
+  // Album photos are left out of a person's own gallery, comparison and time-lapse.
+  const own = id => photosOf(id).filter(p => !p.shared);
+  const people = state.data.people.filter(p => p.canEdit || own(p.id).length);
+  if (!people.length) return [albumCard()];
   if (!people.some(p => p.id === state.photoPerson)) state.photoPerson = (people.find(p => p.id === state.data.me.id) ?? people[0]).id;
-  const who = state.photoPerson, photos = photosOf(who);
-
-  const thumbs = photos.map(p => h('img', { alt: '' }));
-  loadImages(photos.map(p => p.id)).then(urls => urls.forEach((u, i) => { if (u) thumbs[i].src = u; })).catch(report);
+  const who = state.photoPerson, photos = own(who);
   return [
+    albumCard(),
     people.length > 1 && field(t('person'), personSelect(people, who, v => { state.photoPerson = v; render(); })),
     photos.length > 1 && compareCard(photos),
     photos.length > 1 && timelapseCard(photos),
-    card(t('allPhotos'), photos.length ? h('div', { class: 'gallery' }, photos.map((p, i) =>
-      h('button', { 'aria-label': `${t('open')}: ${fmtDate(p.date)} ${p.caption}`, onclick: () => openPhoto(p) }, thumbs[i], h('span', {}, fmtDate(p.date)))).reverse())
-      : h('p', { class: 'hint' }, t('noPhotos'))),
+    card(t('allPhotos'), photos.length ? photoGrid(photos) : h('p', { class: 'hint' }, t('noPhotos'))),
     person(who).canEdit && photoForm(who)
   ];
 }
 async function openPhoto(photo) {
   const img = h('img', { alt: photo.caption || fmtDate(photo.date), src: images.get(photo.id) });
   const dialog = h('dialog', { onclose: () => dialog.remove() }, img,
-    h('p', {}, `${person(photo.person).name}, ${fmtDate(photo.date)}${photo.caption ? ' – ' + photo.caption : ''}`),
+    h('p', {}, `${photo.name}, ${fmtDate(photo.date)}${photo.caption ? ' – ' + photo.caption : ''}`),
     h('div', { class: 'row', style: { marginTop: '12px' } }, h('button', { onclick: () => dialog.close() }, t('close')),
-      person(photo.person).canEdit && h('button', { class: 'danger', onclick: async e => {
+      (photo.shared ? photo.canEdit : photo.canShare) && h('button', { onclick: async e => {
+        if (await change(e.target, 'setPhotoShared', { id: photo.id, shared: !photo.shared })) { dialog.close(); render(); }
+      } }, t(photo.shared ? 'fromAlbum' : 'toAlbumButton')),
+      photo.canEdit && h('button', { class: 'danger', onclick: async e => {
         if (confirm(t('confirmDeletePhoto')) && await change(e.target, 'deletePhoto', { id: photo.id }, t('deleted'))) { dialog.close(); render(); }
       } }, t('del'))));
   document.body.append(dialog);
